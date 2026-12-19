@@ -1,85 +1,168 @@
-# Stellar period recovery
+# Stellar Period Recovery from 30 Days of Brightness Measurements
 
-How close can we get to a star’s true period with just 30 days of brightness measurements?
+How long does it take a star’s brightness to repeat? That time is its **period**. This experiment simulates stars with known periods, adds measurement noise, and tests how closely two methods can recover the original timing.
 
-[Read the three-page research report](output/pdf/stellar_period_recovery.pdf) for the experiment, statistical uncertainty and conclusions.
+**Least squares recovered 40 of 40 periods at each noise level. The fast Fourier transform (FFT) recovered 32 of 40.** A recovery means the estimate was within 5% of the true period. The FFT missed the same eight stars every time because its available period choices were too far from their true values.
 
-![Median period error by noise level](figures/error_by_noise.png)
+![Recovery by star from S01 through S40. At all three noise levels, least squares recovered every star and the FFT missed S09, S10, S14, S15, S19, S23, S33 and S40.](figures/recovery_by_star.png)
 
-The largest miss came from one of the quietest light curves. Star S10 repeats every 6.787 days. The two nearest FFT periods are 6 and 7.5 days, corresponding to five and four cycles in the observation window. On S10-1 the FFT chose 7.5 days, an error of 10.51%. Even a perfectly clean measurement could not put the true period on this grid.
+[Research report (PDF)](output/pdf/stellar_period_recovery.pdf) · [Research notebook](stellar_period_recovery.ipynb) · [Testing notebook](testing_results.ipynb) · [Offline results (HTML)](testing_results.html)
 
-## Review the tests
+## Results by noise level
 
-[Executed testing notebook](testing_results.ipynb) · [Research notebook](stellar_period_recovery.ipynb) · [Offline HTML results](testing_results.html)
+Both methods received the same brightness measurements for each star. The experiment used **40 stars × 3 noise levels = 120 light curves**. A light curve is a record of brightness over time. Two estimates per curve gave [240 individual results](results/period_estimates.csv).
 
-All 16 function tests passed. Direct Fourier sums and QR projections independently reproduced 240 saved estimates within 0.0000000001 day. The checks share the simulation and search grids with the original experiment.
+The table shows the median absolute error in days and as a percentage of the true period. Lower errors mean closer estimates. The last two columns count stars out of 40.
 
-- [Individual test results](results/unit_tests.csv) list each test and its outcome.
-- [Estimate checks](results/estimate_checks.csv) compare every saved period with its independently calculated value.
-- Open `testing_results.html` in a browser for a read-only view. To refresh it, run all cells in `testing_results.ipynb` from the repository root, save the notebook and run `python -m nbconvert --to html --no-input testing_results.ipynb` in the activated environment.
+| Noise σ | Method | Median error (days) | Median error (%) | Within 1% | Within 5% |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 0.003 | FFT | 0.06698 | 2.394% | 4 | 32 |
+| 0.003 | Least squares | 0.00185 | **0.068%** | 40 | **40** |
+| 0.015 | FFT | 0.06698 | 2.394% | 4 | 32 |
+| 0.015 | Least squares | 0.00753 | **0.204%** | 40 | **40** |
+| 0.030 | FFT | 0.06698 | 2.453% | 4 | 32 |
+| 0.030 | Least squares | 0.01164 | **0.365%** | 35 | **40** |
 
-## Results
+*σ measures the typical size of the added noise. The three levels correspond to 10%, 50% and 100% of the brightness signal’s amplitude.* [Notebook summary](results/period_recovery_summary.csv) · [Error statistics](results/uncertainty.csv)
 
-Each row represents the same 40 simulated stars with a fresh draw of measurement noise. The error columns give the median absolute percentage error. A recovery means the estimate was within 5% of the truth.
+![Median percentage error increases from 0.068% to 0.365% for least squares and from 2.394% to 2.453% for the FFT.](figures/error_by_noise.png)
 
-| Noise σ | FFT error | Least-squares error | FFT recovered | Least squares recovered |
-| ---: | ---: | ---: | ---: | ---: |
-| 0.003 | 2.394% | 0.068% | 32/40 | 40/40 |
-| 0.015 | 2.394% | 0.204% | 32/40 | 40/40 |
-| 0.030 | 2.453% | 0.365% | 32/40 | 40/40 |
+**What the recovery rate hides.** As noise increased, the median least-squares error rose from about 2.7 to 16.8 minutes. All 40 estimates still met the 5% target. Tightening the target to 1% exposed the change, with five stars falling outside that limit at the highest noise level.
 
-Noise increased the typical least-squares error more than fivefold, yet all estimates stayed inside the recovery threshold. Reporting the rate alone would hide that change.
+## Why the FFT missed eight stars
 
-Inspect the [closest fit](figures/successful_fit.png), [largest miss](figures/worst_case.png), [individual estimates](results/period_estimates.csv) and [grouped results](results/period_recovery_summary.csv).
+This FFT implementation looks for whole numbers of cycles in the 30-day window. Four cycles correspond to a period of 7.5 days and five cycles to 6 days. It cannot return a period between them. Least squares tests periods every 0.005 day, so it has many more choices in that gap.
 
-## A closer look at the errors
+![At low noise, the FFT selects a frequency near the true value for S01 and a visibly displaced frequency for S10.](figures/fft_spectra.png)
 
-The [FFT spectra](figures/fft_spectra.png) show two stars at the same noise level. One period falls almost exactly on a Fourier bin. The other sits between two bins. For eight of the 40 stars, every available bin missed the true period by more than 5%. Those same eight stars account for all the FFT misses across the three noise levels. The [grid calculation](results/fft_grid_limits.csv) compares each star’s smallest possible FFT error with its observed errors.
+The dashed line marks the true frequency. Each dot represents a frequency the FFT can select, called a **bin**. For S01, the selected bin almost coincides with the line. For S10, even the closest available period misses the 5% target.
 
-The [period estimates](figures/period_accuracy.png) show the high-noise case. Least squares gave the closer estimate for 38 stars and FFT for two. The median of the 40 paired differences in absolute percentage error (FFT minus least squares) was 2.01 percentage points, with a 95% bootstrap interval of 1.33 to 2.44. See the [paired comparisons](results/paired_errors.csv) for all three noise levels.
+### S01 · The closest fit
 
-The [cumulative error distributions](figures/error_distribution.png) let you read off recovery at other limits. At 1%, least squares recovered 35 of 40 periods at the highest noise level. The original 5% threshold remains the primary measure.
+![On S01-1 the teal least-squares fit follows the dashed true brightness curve throughout the observation window.](figures/successful_fit.png)
 
-[Uncertainty and distribution statistics](results/uncertainty.csv) include quartiles, the 90th percentile, maximum error and 95% intervals. Recovery intervals use the Wilson score method. Median intervals use 10,000 percentile bootstrap draws with seed 2029. Each draw samples 40 stars with replacement and keeps all six measurements per star together. These intervals describe the simulated population. They do not give an uncertainty for an individual star’s period.
+The gray points are simulated observations. The teal curve repeats every **3.33000 days**, almost exactly matching the true **3.32992 days**. The difference is about seven seconds per cycle (0.0025% error). The FFT also recovered this star, estimating 3.33333 days.
 
-## Run locally
+### S10 · The largest error
 
-After creating the environment as described below, launch JupyterLab from this folder in PowerShell with
+![On S10-1 the orange curve fitted at the FFT period drifts away from the dashed true curve near both ends of the window.](figures/worst_case.png)
 
-```powershell
-.\.venv\Scripts\jupyter-lab.exe testing_results.ipynb
-```
+At the same low noise level, S10 repeated every **6.78694 days**. The FFT selected **7.50000 days** (10.5064% error). Least squares found **6.79500 days** (0.1188% error). The orange peaks drift away from the observed peaks because the estimated cycle is too long.
 
-Choose **Restart Kernel and Run All Cells** to run the tests. The separate research notebook writes two CSV files and three PNGs relative to its working directory. To rerun the calculations without a browser and check the exported files, use `.\.venv\Scripts\python.exe verify.py`.
+The [grid calculation for all 40 stars](results/fft_grid_limits.csv) shows that eight stars had no FFT bin within 5% of the true period. Those eight stars account for **all 24 FFT misses** across the three noise levels. For this sample, 80% was the highest recovery rate possible on that grid.
 
-For a fresh Windows checkout with Python 3.12 installed, create the environment first.
+## How often was each method closer?
+
+![At the highest noise level, 32 FFT estimates and all 40 least-squares estimates fall inside the shaded 5% band.](figures/period_accuracy.png)
+
+Each point represents one star. The diagonal marks a perfect estimate. The horizontal groups on the left appear because the FFT assigns the same period to several stars. At the highest noise level, the FFT came closer for S01 and S02, while least squares came closer for the other 38 stars.
+
+For each curve, subtract the least-squares percentage error from the FFT percentage error. A positive difference favors least squares. Least squares came closer on **118 of 120 curves**. The table reports the median of the **paired differences** in percentage points, with 95% bootstrap confidence intervals.
+
+| Noise σ | FFT closer | Least squares closer | Ties | Median difference | 95% interval |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.003 | 0 | 40 | 0 | 2.334 | 1.754–3.328 |
+| 0.015 | 0 | 40 | 0 | 2.210 | 1.564–2.912 |
+| 0.030 | 2 | 38 | 0 | 2.005 | 1.333–2.435 |
+
+[Paired results](results/paired_errors.csv) · [Individual estimates and errors](results/period_estimates.csv)
+
+### What changes with a stricter target?
+
+![Cumulative recovery curves at all three noise levels. At the highest noise, 35 least-squares estimates and four FFT estimates meet a 1% limit.](figures/error_distribution.png)
+
+Choose an error limit on the horizontal axis, then read the percentage of stars meeting it on the vertical axis. The dotted line marks the primary 5% target. At the highest noise level, **87.5%** of least-squares estimates and **10%** of FFT estimates met the stricter 1% target.
+
+<details>
+<summary><strong>Full error distribution and 95% confidence intervals</strong></summary>
+
+All values below are percentages of the true period. The middle 50% spans the 25th to 75th percentiles. The 90th percentile gives the error limit met by about nine in ten stars.
+
+| Noise σ | Method | 95% interval for median | Middle 50% | 90th percentile | Maximum |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 0.003 | FFT | 1.798–3.372 | 1.413–3.840 | 7.033 | 10.506 |
+| 0.003 | Least squares | 0.037–0.095 | 0.024–0.118 | 0.146 | 0.241 |
+| 0.015 | FFT | 1.798–3.372 | 1.413–3.840 | 7.033 | 10.506 |
+| 0.015 | Least squares | 0.138–0.363 | 0.112–0.380 | 0.558 | 0.770 |
+| 0.030 | FFT | 1.798–3.372 | 1.413–3.840 | 7.319 | 10.506 |
+| 0.030 | Least squares | 0.261–0.477 | 0.216–0.630 | 1.043 | 1.600 |
+
+At each noise level, the **95% Wilson interval** for recovery within 5% was **65.24%–89.50%** for FFT (32/40) and **91.24%–100%** for least squares (40/40).
+
+[The analysis](analysis.py) uses 10,000 bootstrap draws with seed 2029 for the median errors and paired differences. Each draw samples 40 stars with replacement, keeping all six estimates for each star together. The interval endpoints are the 2.5th and 97.5th percentiles of the resulting medians.
+
+These intervals describe uncertainty in the group statistics under this simulation. They cannot tell us the uncertainty of a single star’s period. [Full statistics at original precision](results/uncertainty.csv)
+
+</details>
+
+## Experimental design
+
+The [research notebook](stellar_period_recovery.ipynb) generates every input locally. It uses 10 development stars (seed 2027) to check the code, then scores 40 separate stars (seed 2028). Each star keeps the same true period and starting phase across three independent draws of Gaussian noise.
+
+| Experiment setting | Value |
+| :--- | :--- |
+| Observation times | 300 measurements every 0.1 day (2.4 hours), from day 0 through day 29.9 |
+| Brightness signal | A single sine wave centered on 1 with amplitude 0.03 |
+| True period and phase | Uniformly sampled from 0.7 to 7.5 days and from 0 to 2π radians, respectively |
+| Noise standard deviation | 0.003, 0.015 or 0.030 in normalized brightness units |
+| Search range | 0.5 to 8 days for both methods |
+
+Each [estimator](stellar.py) receives only the observation times and brightness values. The true period enters the calculation when scoring the estimates.
+
+- **FFT** subtracts the mean brightness, measures the strength of each available frequency, and selects the strongest of 57 allowed bins. The period is the reciprocal of that frequency.
+- **Least squares** fits a constant, sine and cosine at each of 1,501 trial periods. It selects the period with the smallest sum of squared differences between fitted and observed brightness.
+
+The absolute percentage error is `100 × |estimated period − true period| / true period`. For example, a star with a true period of 4 days counts as recovered for any estimate from 3.8 through 4.2 days.
+
+> [!IMPORTANT]
+> **The search grids differ.** Least squares had a finer grid, so this experiment cannot separate the benefit of finer spacing from the effect of the fitting method. Testing both methods at identical frequencies would address that question. Real observations with gaps, changing signals, multiple periods or correlated noise remain untested.
+
+## Verification
+
+The [testing notebook](testing_results.ipynb) reproduced all 240 saved estimates exactly. It used different calculations on the same simulated curves and search grids. This checks the implementation. The comparison with the known periods above measures accuracy.
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Simulation, estimators and statistics | **16 passed**, 0 failed, 0 skipped | [Test outcomes](results/unit_tests.csv) · [Test code](tests/test_stellar.py) |
+| FFT against direct Fourier sums | **120/120** within 10⁻¹⁰ day | [Numerical checks](results/estimate_checks.csv) |
+| Least squares against QR projections | **120/120** within 10⁻¹⁰ day | [Numerical checks](results/estimate_checks.csv) |
+
+## Reproduce the results in JupyterLab
+
+To read the results without installing Python, open [the PDF](output/pdf/stellar_period_recovery.pdf) or download [the HTML results](testing_results.html) and open the file in a browser.
+
+### Windows PowerShell
+
+Run commands from the folder containing both notebooks. For a fresh installation, use Python 3.12 and the [pinned dependencies](requirements.txt). Skip this first block if the project environment is already installed.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-In Google Colab, upload [the notebook](stellar_period_recovery.ipynb), select a CPU runtime and choose **Run all**. Download the results and figures folders before the session ends. The experiment generates all inputs locally. The standalone notebook produces the original benchmark. The additional statistics and PDF use the local scripts below.
+Launch JupyterLab with both notebooks.
 
-## Reproduce the report and run the tests
+```powershell
+.\.venv\Scripts\jupyter-lab.exe stellar_period_recovery.ipynb testing_results.ipynb
+```
 
-Run these commands from the project root. The first command reruns all notebook calculations and refreshes the benchmark files. The second checks the simulation, fitting functions, exported data and statistical calculations. The third rebuilds the three additional CSVs, three figures and PDF from the per-curve results.
+1. In `stellar_period_recovery.ipynb`, choose **Restart Kernel and Run All Cells**. Wait for the six summary rows and the two example fits, then save. This refreshes two CSV files and three figures.
+2. In `testing_results.ipynb`, run all cells the same way and save. The notebook compares the recalculated statistics with the supplied CSVs, displays the original plots and writes the two test logs. Expect 16 passing tests and 240 matching estimates.
+
+<details>
+<summary><strong>Command-line checks, report generation and Google Colab</strong></summary>
+
+The following commands rerun the research calculations, check the exports, run the tests and regenerate the statistical tables, three diagnostic plots and PDF. The last command exports the saved testing notebook to HTML.
 
 ```powershell
 .\.venv\Scripts\python.exe verify.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe report.py
+.\.venv\Scripts\python.exe -m nbconvert --to html --no-input testing_results.ipynb
 ```
 
-The [test suite](tests/test_stellar.py) checks that the simulation and estimator code in [stellar.py](stellar.py) stays in sync with the self-contained notebook. The [analysis script](analysis.py) validates the data against the simulation seed before calculating intervals. The [report](report.py) interprets this fixed benchmark. Review its prose if you change the experiment.
+[verify.py](verify.py) runs the research cells without a browser. [report.py](report.py) uses [analysis.py](analysis.py) and [charts.py](charts.py) to rebuild the report. If you change the experiment, review the fixed claims in the report and README, including the opening recovery chart, before sharing the results.
 
-## Experimental design
+For **Google Colab**, upload the standalone [research notebook](stellar_period_recovery.ipynb), select a CPU runtime and choose **Run all**. Download the `results` and `figures` folders before the session ends. The testing notebook and report scripts also require the supporting project files.
 
-Each light curve has 300 observations separated by 0.1 day. Periods are drawn uniformly from 0.7 to 7.5 days and phases from zero to 2π. Flux oscillates around 1 with amplitude 0.03. The three Gaussian noise levels are 10%, 50% and 100% of that amplitude.
-
-Ten development stars use seed 2027. The reported results use 40 separate stars from seed 2028, yielding 120 paired curves and 240 estimates. Each estimator receives only time and flux. Both search from 0.5 to 8 days.
-
-- **FFT** subtracts the mean and selects the largest allowed Fourier magnitude.
-- **Least squares** fits a constant, sine and cosine at 1,501 trial periods and selects the smallest sum of squared residuals.
-
-The denser period grid gives least squares a resolution advantage. A follow-up could hold the frequency grid fixed to isolate the effect of the fitting method. These synthetic stars have a single stable period, regular sampling and independent errors. Gaps, evolving brightness patterns and multiple frequencies remain untested.
+</details>
