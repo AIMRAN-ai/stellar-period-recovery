@@ -4,7 +4,7 @@ How long does it take a star’s brightness to repeat? That time is its **period
 
 **Least squares recovered 40 of 40 periods at each noise level. The fast Fourier transform (FFT) recovered 32 of 40.** A recovery means the estimate was within 5% of the true period. The FFT missed the same eight stars every time because its available period choices were too far from their true values.
 
-![Recovery by star from S01 through S40. At all three noise levels, least squares recovered every star and the FFT missed S09, S10, S14, S15, S19, S23, S33 and S40.](figures/recovery_by_star.png)
+![Recovery by star from S01 through S40. At all three noise levels, least squares recovered every star and the FFT missed S09, S10, S14, S15, S19, S23, S33 and S40.](figures/recovery_by_star.png)https://github.com/AIMRAN-ai/stellar-period-recovery/blob/main/recovery_by_star.png?raw=true
 
 [Research report (PDF)](output/pdf/stellar_period_recovery.pdf) · [Research notebook](stellar_period_recovery.ipynb) · [Testing notebook](testing_results.ipynb) · [Offline results (HTML)](testing_results.html)
 
