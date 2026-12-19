@@ -1,0 +1,21 @@
+# Merge these with the existing .gitignore. Do not replace your current rules.
+.venv/
+.tools/
+.jupyter/
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+uv.zip
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+Desktop.ini
+# Keep curated figures/, results/ and output/pdf/ in version control if desired.
