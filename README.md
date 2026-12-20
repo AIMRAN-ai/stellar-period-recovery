@@ -10,6 +10,30 @@ How long does it take a star’s brightness to repeat? That time is its **period
 
 [Illustrated README for offline viewing](README.html) · [Test outcomes](results/unit_tests.csv) · [All 240 estimates](results/period_estimates.csv)
 
+## Figures and downloadable results
+
+All nine research figures are displayed inline throughout this README and are also available in the [figures directory](figures/). The saved numerical results and validation evidence are accessible below:
+
+| Output | Open on GitHub |
+| :--- | :--- |
+| All 240 period estimates | [Individual estimates](results/period_estimates.csv) |
+| Recovery and median error by noise level | [Summary table](results/period_recovery_summary.csv) |
+| Error distributions and uncertainty intervals | [Uncertainty statistics](results/uncertainty.csv) |
+| FFT grid limitations | [Grid limits](results/fft_grid_limits.csv) |
+| Paired estimator comparisons | [Paired errors](results/paired_errors.csv) |
+| Automated test outcomes | [Unit tests](results/unit_tests.csv) |
+| Independent numerical validation | [Estimate checks](results/estimate_checks.csv) |
+| Complete illustrated research output | [Report PDF](output/pdf/stellar_period_recovery.pdf) |
+| Executed notebook outputs | [Testing notebook](testing_results.ipynb) · [Offline HTML](testing_results.html) |
+
+To verify local image paths, PNG headers, and required result exports after cloning, run:
+
+```bash
+python scripts/check_readme_assets.py
+```
+
+This check verifies file existence and PNG headers; it does not guarantee visual appearance in every browser or rerun the scientific calculations. For computational reproducibility use `python verify.py` and `python -m unittest discover -s tests -v`.
+
 ## Reading a light curve
 
 Follow the smooth curve from the first peak to the next. The time between them is three days. A single noisy reading can sit above either peak, so both methods use the whole sequence to estimate the period.
