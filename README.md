@@ -1,12 +1,20 @@
-# Stellar Period Recovery from 30 Days of Brightness Measurements
+# Stellar period recovery in 30 days
 
 How long does it take a star’s brightness to repeat? That time is its **period**. This experiment simulates stars with known periods, adds measurement noise, and tests how closely two methods can recover the original timing.
 
 **Least squares recovered 40 of 40 periods at each noise level. The fast Fourier transform (FFT) recovered 32 of 40.** A recovery means the estimate was within 5% of the true period. The FFT missed the same eight stars every time because its available period choices were too far from their true values.
 
-![Recovery by star from S01 through S40. At all three noise levels, least squares recovered every star and the FFT missed S09, S10, S14, S15, S19, S23, S33 and S40.](figures/recovery_by_star.png)https://github.com/AIMRAN-ai/stellar-period-recovery/blob/main/recovery_by_star.png?raw=true
+![Recovery by star from S01 through S40. At all three noise levels, least squares recovered every star and the FFT missed S09, S10, S14, S15, S19, S23, S33 and S40.](figures/recovery_by_star.png)
 
 [Research report (PDF)](output/pdf/stellar_period_recovery.pdf) · [Research notebook](stellar_period_recovery.ipynb) · [Testing notebook](testing_results.ipynb) · [Offline results (HTML)](testing_results.html)
+
+[Illustrated README for offline viewing](README.html) · [Test outcomes](results/unit_tests.csv) · [All 240 estimates](results/period_estimates.csv)
+
+## Reading a light curve
+
+Follow the smooth curve from the first peak to the next. The time between them is three days. A single noisy reading can sit above either peak, so both methods use the whole sequence to estimate the period.
+
+![A simulated light curve with a three-day gap marked between successive peaks and noisy measurements scattered around the signal.](figures/period_explained.png)
 
 ## Results by noise level
 
@@ -33,9 +41,15 @@ The table shows the median absolute error in days and as a percentage of the tru
 
 This FFT implementation looks for whole numbers of cycles in the 30-day window. Four cycles correspond to a period of 7.5 days and five cycles to 6 days. It cannot return a period between them. Least squares tests periods every 0.005 day, so it has many more choices in that gap.
 
+![For S10 the allowed FFT periods of 6 and 7.5 days both lie outside the 5% band. The least-squares estimate of 6.795 days falls inside it.](figures/period_grid.png)
+
+For S10, estimates from **6.448 to 7.126 days** meet the target, rounding the endpoints to three decimals. The orange points show the two nearest FFT choices. The teal marks show the much finer least-squares grid.
+
+### The same gap in frequency space
+
 ![At low noise, the FFT selects a frequency near the true value for S01 and a visibly displaced frequency for S10.](figures/fft_spectra.png)
 
-The dashed line marks the true frequency. Each dot represents a frequency the FFT can select, called a **bin**. For S01, the selected bin almost coincides with the line. For S10, even the closest available period misses the 5% target.
+The dashed line marks the true frequency in cycles per day. The orange dot marks the strongest allowed bin. Each dot represents a frequency the FFT can select, called a **bin**. For S01, the selected bin almost coincides with the line. For S10, even the closest available period misses the 5% target.
 
 ### S01 · The closest fit
 
@@ -73,8 +87,7 @@ For each curve, subtract the least-squares percentage error from the FFT percent
 
 Choose an error limit on the horizontal axis, then read the percentage of stars meeting it on the vertical axis. The dotted line marks the primary 5% target. At the highest noise level, **87.5%** of least-squares estimates and **10%** of FFT estimates met the stricter 1% target.
 
-<details>
-<summary><strong>Full error distribution and 95% confidence intervals</strong></summary>
+### Full error distribution and 95% confidence intervals
 
 All values below are percentages of the true period. The middle 50% spans the 25th to 75th percentiles. The 90th percentile gives the error limit met by about nine in ten stars.
 
@@ -92,8 +105,6 @@ At each noise level, the **95% Wilson interval** for recovery within 5% was **65
 [The analysis](analysis.py) uses 10,000 bootstrap draws with seed 2029 for the median errors and paired differences. Each draw samples 40 stars with replacement, keeping all six estimates for each star together. The interval endpoints are the 2.5th and 97.5th percentiles of the resulting medians.
 
 These intervals describe uncertainty in the group statistics under this simulation. They cannot tell us the uncertainty of a single star’s period. [Full statistics at original precision](results/uncertainty.csv)
-
-</details>
 
 ## Experimental design
 
@@ -114,18 +125,23 @@ Each [estimator](stellar.py) receives only the observation times and brightness 
 
 The absolute percentage error is `100 × |estimated period − true period| / true period`. For example, a star with a true period of 4 days counts as recovered for any estimate from 3.8 through 4.2 days.
 
-> [!IMPORTANT]
 > **The search grids differ.** Least squares had a finer grid, so this experiment cannot separate the benefit of finer spacing from the effect of the fitting method. Testing both methods at identical frequencies would address that question. Real observations with gaps, changing signals, multiple periods or correlated noise remain untested.
 
 ## Verification
 
-The [testing notebook](testing_results.ipynb) reproduced all 240 saved estimates exactly. It used different calculations on the same simulated curves and search grids. This checks the implementation. The comparison with the known periods above measures accuracy.
+The [testing notebook](testing_results.ipynb) reproduced all 240 saved estimates within the numerical tolerance below. It used different calculations on the same simulated curves and search grids. This checks the implementation. The comparison with the known periods above measures accuracy.
 
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
 | Simulation, estimators and statistics | **16 passed**, 0 failed, 0 skipped | [Test outcomes](results/unit_tests.csv) · [Test code](tests/test_stellar.py) |
 | FFT against direct Fourier sums | **120/120** within 10⁻¹⁰ day | [Numerical checks](results/estimate_checks.csv) |
 | Least squares against QR projections | **120/120** within 10⁻¹⁰ day | [Numerical checks](results/estimate_checks.csv) |
+
+## Viewing the figures
+
+Open **README.md** in Markdown preview with the **figures** folder beside it. For GitHub, upload the contents of this project folder together, preserving folder names and capitalization. Each plot uses a relative path such as `figures/recovery_by_star.png`.
+
+To share just one file, download [README.html](README.html) and open it in a browser. All nine illustrations are embedded. Links to the notebooks, PDF and data still need the accompanying project files.
 
 ## Reproduce the results in JupyterLab
 
@@ -149,20 +165,18 @@ Launch JupyterLab with both notebooks.
 1. In `stellar_period_recovery.ipynb`, choose **Restart Kernel and Run All Cells**. Wait for the six summary rows and the two example fits, then save. This refreshes two CSV files and three figures.
 2. In `testing_results.ipynb`, run all cells the same way and save. The notebook compares the recalculated statistics with the supplied CSVs, displays the original plots and writes the two test logs. Expect 16 passing tests and 240 matching estimates.
 
-<details>
-<summary><strong>Command-line checks, report generation and Google Colab</strong></summary>
+### Command-line checks, report generation and Google Colab
 
-The following commands rerun the research calculations, check the exports, run the tests and regenerate the statistical tables, three diagnostic plots and PDF. The last command exports the saved testing notebook to HTML.
+The following commands rerun the research calculations, check the exports, run the tests and regenerate the statistical tables, three diagnostic plots and a PDF. The last command exports the saved testing notebook to HTML.
 
 ```powershell
 .\.venv\Scripts\python.exe verify.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe report.py
+.\.venv\Scripts\python.exe readme_figures.py
 .\.venv\Scripts\python.exe -m nbconvert --to html --no-input testing_results.ipynb
 ```
 
-[verify.py](verify.py) runs the research cells without a browser. [report.py](report.py) uses [analysis.py](analysis.py) and [charts.py](charts.py) to rebuild the report. If you change the experiment, review the fixed claims in the report and README, including the opening recovery chart, before sharing the results.
+[verify.py](verify.py) runs the research cells without a browser. [report.py](report.py) uses [analysis.py](analysis.py) and [charts.py](charts.py) to rebuild the report. [readme_figures.py](readme_figures.py) draws the period and grid illustrations. If you change the experiment, review the fixed claims in the report and README, including the opening recovery chart, before sharing the results.
 
-For **Google Colab**, upload the standalone [research notebook](stellar_period_recovery.ipynb), select a CPU runtime and choose **Run all**. Download the `results` and `figures` folders before the session ends. The testing notebook and report scripts also require the supporting project files.
-
-</details>
+For **Google Colab**, upload the standalone [research notebook](stellar_period_recovery.ipynb), select a CPU runtime, and choose **Run all**. Download the `results` and `figures` folders before the session ends. The testing notebook and report scripts also require the supporting project files.
